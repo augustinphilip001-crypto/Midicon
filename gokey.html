@@ -1,0 +1,660 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roland Go:Keys Program Controller</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #4ecdc4;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #4ecdc4, #ff6b6b);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .channel-indicator {
+            display: inline-block;
+            background: #ff6b6b;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-top: 10px;
+            font-size: 1.1rem;
+        }
+        
+        .midi-status {
+            background: rgba(255, 107, 107, 0.1);
+            border: 1px solid #ff6b6b;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .status-info {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ff4757;
+            animation: pulse 2s infinite;
+        }
+        
+        .status-dot.connected {
+            background: #2ed573;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        
+        .control-btn {
+            background: rgba(78, 205, 196, 0.2);
+            border: 1px solid #4ecdc4;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .control-btn:hover {
+            background: rgba(78, 205, 196, 0.4);
+        }
+        
+        .control-btn.active {
+            background: #4ecdc4;
+            color: #1a1a2e;
+            font-weight: bold;
+        }
+        
+        .bank-controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 107, 107, 0.3);
+        }
+        
+        .bank-input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .bank-label {
+            color: #4ecdc4;
+            font-weight: 500;
+            min-width: 80px;
+        }
+        
+        .bank-input {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #4ecdc4;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            width: 80px;
+            text-align: center;
+            font-size: 1.1rem;
+        }
+        
+        .bank-presets {
+            display: flex;
+            gap: 10px;
+            margin-left: auto;
+        }
+        
+        .bank-preset-btn {
+            background: rgba(255, 107, 107, 0.2);
+            border: 1px solid #ff6b6b;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+        
+        .bank-preset-btn:hover {
+            background: rgba(255, 107, 107, 0.4);
+        }
+        
+        .program-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .program-btn {
+            background: linear-gradient(135deg, #2d4059 0%, #1a1a2e 100%);
+            border: 2px solid #4ecdc4;
+            border-radius: 10px;
+            color: white;
+            padding: 25px 15px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+        
+        .program-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+            border-color: #ff6b6b;
+        }
+        
+        .program-btn.active {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e8e 100%);
+            border-color: #ff6b6b;
+            color: #1a1a2e;
+            font-weight: bold;
+        }
+        
+        .program-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #4ecdc4;
+        }
+        
+        .program-btn.active .program-number {
+            color: #1a1a2e;
+        }
+        
+        .program-name {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            text-align: center;
+        }
+        
+        .program-total {
+            position: absolute;
+            bottom: 5px;
+            right: 8px;
+            font-size: 0.7rem;
+            color: #888;
+        }
+        
+        .midi-log {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 30px;
+            border: 1px solid #2d4059;
+        }
+        
+        .log-title {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: #ff6b6b;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        #midiLog {
+            height: 200px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 5px;
+            border-radius: 3px;
+        }
+        
+        .log-entry:nth-child(even) {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        @media (max-width: 768px) {
+            .program-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+            
+            .bank-controls {
+                flex-direction: column;
+            }
+            
+            .bank-presets {
+                margin-left: 0;
+                justify-content: flex-start;
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Roland Go:Keys Program Controller</h1>
+            <div class="channel-indicator">MIDI Channel 4</div>
+        </header>
+        
+        <div class="midi-status">
+            <div class="status-info">
+                <div class="status-indicator">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">MIDI Disconnected</span>
+                </div>
+                <div id="deviceInfo"></div>
+            </div>
+            <div class="controls">
+                <button class="control-btn" id="connectBtn">Connect MIDI</button>
+                <button class="control-btn" id="clearLogBtn">Clear Log</button>
+            </div>
+        </div>
+        
+        <div class="bank-controls">
+            <div class="bank-input-group">
+                <span class="bank-label">Bank MSB:</span>
+                <input type="number" min="0" max="127" value="71" class="bank-input" id="bankMSBInput">
+            </div>
+            <div class="bank-input-group">
+                <span class="bank-label">Bank LSB:</span>
+                <input type="number" min="0" max="127" value="96" class="bank-input" id="bankLSBInput">
+            </div>
+            <div class="bank-presets">
+                <button class="bank-preset-btn" data-msb="71" data-lsb="96">Scenes (71/96)</button>
+                <button class="bank-preset-btn" data-msb="0" data-lsb="0">GM (0/0)</button>
+                <button class="bank-preset-btn" data-msb="121" data-lsb="0">User (121/0)</button>
+                <button class="bank-preset-btn" data-msb="126" data-lsb="0">Drums (126/0)</button>
+            </div>
+        </div>
+        
+        <div class="program-grid" id="programGrid">
+            <!-- Program buttons will be generated here -->
+        </div>
+        
+        <div class="midi-log">
+            <div class="log-title">
+                <span>MIDI Activity Log</span>
+                <span id="logCount">0 messages</span>
+            </div>
+            <div id="midiLog"></div>
+        </div>
+    </div>
+    <script>
+        let midiAccess = null;
+        let outputPort = null;
+        let currentProgram = null;
+        let currentBankMSB = 71;
+        let currentBankLSB = 96;
+        let logEntries = [];
+        
+        // Program names for Roland keyboards
+        const programNames = {
+            0: "Grand Piano 1",
+            1: "Grand Piano 2",
+            2: "Electric Piano 1",
+            3: "Electric Piano 2",
+            4: "Harpsichord",
+            5: "Vibraphone",
+            6: "Church Organ",
+            7: "Jazz Organ",
+            8: "Strings",
+            9: "Choir",
+            10: "Synth Pad",
+            16: "Acoustic Bass",
+            17: "Electric Bass",
+            18: "Slap Bass",
+            24: "Acoustic Guitar",
+            25: "Electric Guitar",
+            26: "Distortion Guitar",
+            32: "Trumpet",
+            33: "Trombone",
+            34: "Saxophone",
+            40: "Flute",
+            41: "Clarinet",
+            48: "Violin",
+            49: "Cello",
+            64: "Drum Kit",
+            65: "Electronic Drums",
+            116: "Scene 1",
+            117: "Scene 2",
+            118: "Scene 3",
+            119: "Scene 4",
+            120: "Scene 5",
+            121: "Scene 6",
+            122: "Scene 7",
+            123: "Scene 8"
+        };
+        
+        // Initialize program grid
+        function initProgramGrid() {
+            const container = document.getElementById('programGrid');
+            container.innerHTML = '';
+            
+            // Create buttons for programs 0-127
+            for (let program = 0; program < 128; program++) {
+                const button = document.createElement('button');
+                button.className = 'program-btn';
+                
+                // Calculate total program number
+                const totalProgram = (currentBankMSB * 16384) + (currentBankLSB * 128) + program;
+                
+                button.innerHTML = `
+                    <div class="program-number">${program}</div>
+                    <div class="program-name">${programNames[program] || `Program ${program}`}</div>
+                    <div class="program-total">#${totalProgram}</div>
+                `;
+                
+                button.addEventListener('click', () => sendProgramChange(program));
+                
+                // Highlight scenes 116-119 from the example
+                if (program >= 116 && program <= 119) {
+                    button.style.borderColor = '#ff6b6b';
+                    button.style.boxShadow = '0 0 10px rgba(255, 107, 107, 0.5)';
+                }
+                
+                container.appendChild(button);
+            }
+        }
+        
+        // Send Program Change with Bank Select
+        function sendProgramChange(program) {
+            if (!outputPort) {
+                logMessage('MIDI not connected. Click "Connect MIDI" first.');
+                return;
+            }
+            
+            // Get current bank values
+            currentBankMSB = parseInt(document.getElementById('bankMSBInput').value);
+            currentBankLSB = parseInt(document.getElementById('bankLSBInput').value);
+            
+            // Send Bank Select messages first (Control Change on Channel 4: 0xB3)
+            const bankMSB = [0xB3, 0x00, currentBankMSB]; // Controller 0
+            const bankLSB = [0xB3, 0x20, currentBankLSB]; // Controller 32
+            
+            // Program Change on Channel 4: 0xC3
+            const programChange = [0xC3, program];
+            
+            try {
+                // Send bank select then program change
+                outputPort.send(bankMSB);
+                outputPort.send(bankLSB);
+                outputPort.send(programChange);
+                
+                // Update UI
+                setActiveProgram(program);
+                
+                // Calculate total program number
+                const totalProgram = (currentBankMSB * 16384) + (currentBankLSB * 128) + program;
+                
+                // Log the message
+                const timestamp = new Date().toLocaleTimeString();
+                const hexData = `0x${bankMSB.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(', 0x')}, 0x${bankLSB.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(', 0x')}, 0x${programChange.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(', 0x')}`;
+                
+                logMessage(`Program Change Sent: Program ${program} on Channel 4`);
+                logMessage(`Bank: MSB ${currentBankMSB} / LSB ${currentBankLSB}`);
+                logMessage(`Total Program #: ${totalProgram}`);
+                logMessage(`Hex Data: ${hexData}`);
+                logMessage('---');
+                
+            } catch (error) {
+                logMessage(`Error sending MIDI: ${error}`);
+            }
+        }
+        
+        // Set active program button
+        function setActiveProgram(program) {
+            // Remove active class from all buttons
+            document.querySelectorAll('.program-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Add active class to clicked button
+            const buttons = document.querySelectorAll('.program-btn');
+            if (buttons[program]) {
+                buttons[program].classList.add('active');
+            }
+            
+            currentProgram = program;
+        }
+        
+        // Update bank values and refresh program grid
+        function updateBank() {
+            currentBankMSB = parseInt(document.getElementById('bankMSBInput').value);
+            currentBankLSB = parseInt(document.getElementById('bankLSBInput').value);
+            
+            // Validate values
+            if (currentBankMSB < 0) currentBankMSB = 0;
+            if (currentBankMSB > 127) currentBankMSB = 127;
+            if (currentBankLSB < 0) currentBankLSB = 0;
+            if (currentBankLSB > 127) currentBankLSB = 127;
+            
+            document.getElementById('bankMSBInput').value = currentBankMSB;
+            document.getElementById('bankLSBInput').value = currentBankLSB;
+            
+            // Refresh program grid with new total program numbers
+            initProgramGrid();
+            
+            logMessage(`Bank changed to: MSB ${currentBankMSB} / LSB ${currentBankLSB}`);
+        }
+        
+        // Connect to MIDI device
+        async function connectMIDI() {
+            try {
+                if (!navigator.requestMIDIAccess) {
+                    throw new Error('Web MIDI API not supported in this browser');
+                }
+                
+                midiAccess = await navigator.requestMIDIAccess();
+                
+                // Find Roland output device
+                let rolandOutput = null;
+                for (let output of midiAccess.outputs.values()) {
+                    if (output.name.toLowerCase().includes('roland') || 
+                        output.name.toLowerCase().includes('go:keys') ||
+                        output.name.toLowerCase().includes('digital piano')) {
+                        rolandOutput = output;
+                        break;
+                    }
+                }
+                
+                if (!rolandOutput) {
+                    // Use first available output
+                    const outputs = Array.from(midiAccess.outputs.values());
+                    if (outputs.length > 0) {
+                        rolandOutput = outputs[0];
+                    }
+                }
+                
+                if (rolandOutput) {
+                    outputPort = rolandOutput;
+                    updateStatus(true, `Connected to: ${rolandOutput.name}`);
+                    logMessage(`Connected to MIDI device: ${rolandOutput.name}`);
+                    logMessage(`Ready to send Bank Select + Program Change on Channel 4`);
+                    logMessage(`Current Bank: MSB ${currentBankMSB} / LSB ${currentBankLSB}`);
+                } else {
+                    updateStatus(false, 'No MIDI output devices found');
+                }
+                
+                // Listen for MIDI connection changes
+                midiAccess.onstatechange = updateMIDIStatus;
+                
+            } catch (error) {
+                updateStatus(false, `Connection error: ${error.message}`);
+                logMessage(`MIDI Error: ${error.message}`);
+            }
+        }
+        
+        // Update MIDI connection status
+        function updateMIDIStatus() {
+            if (!midiAccess) return;
+            
+            const outputs = Array.from(midiAccess.outputs.values());
+            
+            if (outputs.length === 0) {
+                updateStatus(false, 'No MIDI output devices available');
+            } else if (!outputPort) {
+                updateStatus(false, 'Click "Connect MIDI" to select device');
+            }
+        }
+        
+        // Update status display
+        function updateStatus(connected, message) {
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            const deviceInfo = document.getElementById('deviceInfo');
+            
+            if (connected) {
+                statusDot.className = 'status-dot connected';
+                statusText.textContent = 'MIDI Connected';
+                deviceInfo.textContent = message;
+            } else {
+                statusDot.className = 'status-dot';
+                statusText.textContent = 'MIDI Disconnected';
+                deviceInfo.textContent = message || '';
+            }
+        }
+        
+        // Log messages
+        function logMessage(message) {
+            const logElement = document.getElementById('midiLog');
+            const timestamp = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit', fractionalSecondDigits: 3});
+            
+            const logEntry = {
+                timestamp,
+                message,
+                id: Date.now()
+            };
+            
+            logEntries.unshift(logEntry);
+            
+            // Keep only last 100 entries
+            if (logEntries.length > 100) {
+                logEntries = logEntries.slice(0, 100);
+            }
+            
+            // Update log display
+            updateLogDisplay();
+            
+            // Update count
+            document.getElementById('logCount').textContent = `${logEntries.length} messages`;
+        }
+        
+        // Update log display
+        function updateLogDisplay() {
+            const logElement = document.getElementById('midiLog');
+            let html = '';
+            
+            logEntries.forEach(entry => {
+                html += `<div class="log-entry">
+                    <span style="color: #ff6b6b;">${entry.timestamp}</span>: ${entry.message}
+                </div>`;
+            });
+            
+            logElement.innerHTML = html;
+        }
+        
+        // Clear log
+        function clearLog() {
+            logEntries = [];
+            updateLogDisplay();
+            document.getElementById('logCount').textContent = '0 messages';
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initProgramGrid();
+            
+            // Set up bank input events
+            document.getElementById('bankMSBInput').addEventListener('change', updateBank);
+            document.getElementById('bankLSBInput').addEventListener('change', updateBank);
+            
+            // Set up bank preset buttons
+            document.querySelectorAll('.bank-preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const msb = parseInt(btn.dataset.msb);
+                    const lsb = parseInt(btn.dataset.lsb);
+                    
+                    document.getElementById('bankMSBInput').value = msb;
+                    document.getElementById('bankLSBInput').value = lsb;
+                    
+                    updateBank();
+                });
+            });
+            
+            // Set up control buttons
+            document.getElementById('connectBtn').addEventListener('click', connectMIDI);
+            document.getElementById('clearLogBtn').addEventListener('click', clearLog);
+            
+            // Initial log message
+            logMessage('Roland Go:Keys Program Controller ready');
+            logMessage('Channel 4 selected');
+            logMessage('Click "Connect MIDI" to connect to your Roland keyboard');
+        });
+    </script>
+</body>
+</html>
