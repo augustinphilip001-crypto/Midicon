@@ -1,660 +1,1500 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Roland Go:Keys Program Controller</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-            color: #fff;
-            min-height: 100vh;
-            padding: 20px;
-        }
-        
-        .container {
-            max-width: 1000px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-        
-        header {
-            text-align: center;
-            margin-bottom: 30px;
-            padding-bottom: 20px;
-            border-bottom: 2px solid #4ecdc4;
-        }
-        
-        h1 {
-            font-size: 2.5rem;
-            margin-bottom: 10px;
-            background: linear-gradient(90deg, #4ecdc4, #ff6b6b);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-        }
-        
-        .channel-indicator {
-            display: inline-block;
-            background: #ff6b6b;
-            color: white;
-            padding: 5px 15px;
-            border-radius: 20px;
-            font-weight: bold;
-            margin-top: 10px;
-            font-size: 1.1rem;
-        }
-        
-        .midi-status {
-            background: rgba(255, 107, 107, 0.1);
-            border: 1px solid #ff6b6b;
-            border-radius: 8px;
-            padding: 15px;
-            margin-bottom: 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-        
-        .status-info {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-        
-        .status-indicator {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        
-        .status-dot {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            background: #ff4757;
-            animation: pulse 2s infinite;
-        }
-        
-        .status-dot.connected {
-            background: #2ed573;
-        }
-        
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.7; }
-        }
-        
-        .controls {
-            display: flex;
-            gap: 15px;
-            margin-top: 10px;
-        }
-        
-        .control-btn {
-            background: rgba(78, 205, 196, 0.2);
-            border: 1px solid #4ecdc4;
-            color: white;
-            padding: 10px 20px;
-            border-radius: 5px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            font-weight: 500;
-        }
-        
-        .control-btn:hover {
-            background: rgba(78, 205, 196, 0.4);
-        }
-        
-        .control-btn.active {
-            background: #4ecdc4;
-            color: #1a1a2e;
-            font-weight: bold;
-        }
-        
-        .bank-controls {
-            display: flex;
-            gap: 15px;
-            margin-bottom: 30px;
-            background: rgba(0, 0, 0, 0.2);
-            padding: 20px;
-            border-radius: 8px;
-            border: 1px solid rgba(255, 107, 107, 0.3);
-        }
-        
-        .bank-input-group {
-            display: flex;
-            gap: 10px;
-            align-items: center;
-        }
-        
-        .bank-label {
-            color: #4ecdc4;
-            font-weight: 500;
-            min-width: 80px;
-        }
-        
-        .bank-input {
-            background: rgba(0, 0, 0, 0.5);
-            border: 1px solid #4ecdc4;
-            color: white;
-            padding: 10px;
-            border-radius: 5px;
-            width: 80px;
-            text-align: center;
-            font-size: 1.1rem;
-        }
-        
-        .bank-presets {
-            display: flex;
-            gap: 10px;
-            margin-left: auto;
-        }
-        
-        .bank-preset-btn {
-            background: rgba(255, 107, 107, 0.2);
-            border: 1px solid #ff6b6b;
-            color: white;
-            padding: 10px 15px;
-            border-radius: 5px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            font-size: 0.9rem;
-        }
-        
-        .bank-preset-btn:hover {
-            background: rgba(255, 107, 107, 0.4);
-        }
-        
-        .program-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-            gap: 15px;
-            margin-bottom: 30px;
-        }
-        
-        .program-btn {
-            background: linear-gradient(135deg, #2d4059 0%, #1a1a2e 100%);
-            border: 2px solid #4ecdc4;
-            border-radius: 10px;
-            color: white;
-            padding: 25px 15px;
-            font-size: 1.1rem;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            position: relative;
-        }
-        
-        .program-btn:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
-            border-color: #ff6b6b;
-        }
-        
-        .program-btn.active {
-            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e8e 100%);
-            border-color: #ff6b6b;
-            color: #1a1a2e;
-            font-weight: bold;
-        }
-        
-        .program-number {
-            font-size: 2rem;
-            font-weight: bold;
-            margin-bottom: 5px;
-            color: #4ecdc4;
-        }
-        
-        .program-btn.active .program-number {
-            color: #1a1a2e;
-        }
-        
-        .program-name {
-            font-size: 0.9rem;
-            opacity: 0.8;
-            text-align: center;
-        }
-        
-        .program-total {
-            position: absolute;
-            bottom: 5px;
-            right: 8px;
-            font-size: 0.7rem;
-            color: #888;
-        }
-        
-        .midi-log {
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 8px;
-            padding: 20px;
-            margin-top: 30px;
-            border: 1px solid #2d4059;
-        }
-        
-        .log-title {
-            font-size: 1.2rem;
-            margin-bottom: 15px;
-            color: #ff6b6b;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        #midiLog {
-            height: 200px;
-            overflow-y: auto;
-            font-family: 'Courier New', monospace;
-            font-size: 0.9rem;
-            line-height: 1.4;
-            background: rgba(0, 0, 0, 0.5);
-            padding: 15px;
-            border-radius: 5px;
-            white-space: pre-wrap;
-        }
-        
-        .log-entry {
-            margin-bottom: 5px;
-            padding: 5px;
-            border-radius: 3px;
-        }
-        
-        .log-entry:nth-child(even) {
-            background: rgba(255, 255, 255, 0.05);
-        }
-        
-        @media (max-width: 768px) {
-            .program-grid {
-                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-            }
-            
-            .bank-controls {
-                flex-direction: column;
-            }
-            
-            .bank-presets {
-                margin-left: 0;
-                justify-content: flex-start;
-                flex-wrap: wrap;
-            }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roland Go:Keys Patch Recorder with Pages</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #f1f5f9;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.container {
+    max-width: 1100px;
+    margin: 0 auto;
+    background: rgba(15, 23, 42, 0.95);
+    border-radius: 20px;
+    border: 1px solid #334155;
+    overflow: hidden;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+}
+
+.header {
+    padding: 25px 30px;
+    background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
+    border-bottom: 1px solid #334155;
+}
+
+.header h1 {
+    font-size: 28px;
+    color: #38bdf8;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.header h1::before {
+    content: "🎹";
+    font-size: 32px;
+}
+
+.header p {
+    color: #94a3b8;
+    font-size: 16px;
+}
+
+.status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 30px;
+    background: rgba(15, 23, 42, 0.8);
+    border-bottom: 1px solid #334155;
+}
+
+.status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.led {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 0 0 10px #ef4444;
+    transition: all 0.3s ease;
+}
+
+.led.connected {
+    background: #22c55e;
+    box-shadow: 0 0 10px #22c55e;
+}
+
+.led.active {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.6; }
+    100% { opacity: 1; }
+}
+
+.main-controls {
+    padding: 30px;
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: 30px;
+}
+
+.current-patch {
+    background: rgba(30, 41, 59, 0.5);
+    border-radius: 16px;
+    padding: 25px;
+    border: 1px solid #475569;
+}
+
+.current-patch h2 {
+    color: #38bdf8;
+    margin-bottom: 20px;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.current-patch h2::before {
+    content: "🎯";
+}
+
+.patch-display {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.patch-number {
+    font-size: 72px;
+    font-weight: 800;
+    color: #38bdf8;
+    text-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+    margin-bottom: 8px;
+}
+
+.patch-name {
+    font-size: 20px;
+    color: #cbd5e1;
+    min-height: 28px;
+}
+
+.bank-info {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.bank-item {
+    text-align: center;
+    background: rgba(15, 23, 42, 0.6);
+    padding: 12px 20px;
+    border-radius: 10px;
+    border: 1px solid #475569;
+}
+
+.bank-item .label {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 4px;
+}
+
+.bank-item .value {
+    font-size: 24px;
+    font-weight: bold;
+    color: #fbbf24;
+}
+
+.learn-controls {
+    text-align: center;
+    margin-top: 25px;
+}
+
+.learn-btn {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    color: white;
+    border: none;
+    padding: 14px 40px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
+    margin-bottom: 15px;
+    width: 100%;
+}
+
+.learn-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+}
+
+.learn-btn.learning {
+    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+    box-shadow: 0 4px 15px rgba(34, 197, 94, 0.3);
+    animation: pulse 2s infinite;
+}
+
+.pads-container {
+    grid-column: 2;
+}
+
+.pads-container h2 {
+    color: #38bdf8;
+    margin-bottom: 20px;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.pads-container h2::before {
+    content: "💾";
+}
+
+.pages-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.page-btn {
+    background: rgba(30, 41, 59, 0.8);
+    color: #94a3b8;
+    border: 1px solid #475569;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.page-btn:hover {
+    background: rgba(56, 189, 248, 0.1);
+    color: #38bdf8;
+    border-color: #38bdf8;
+}
+
+.page-btn.active {
+    background: #38bdf8;
+    color: #0f172a;
+    border-color: #38bdf8;
+    font-weight: 600;
+}
+
+.pages-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.nav-btn {
+    background: rgba(30, 41, 59, 0.8);
+    color: #94a3b8;
+    border: 1px solid #475569;
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    transition: all 0.2s ease;
+}
+
+.nav-btn:hover:not(:disabled) {
+    background: rgba(56, 189, 248, 0.1);
+    color: #38bdf8;
+    border-color: #38bdf8;
+}
+
+.nav-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.page-info {
+    font-size: 14px;
+    color: #94a3b8;
+    min-width: 100px;
+    text-align: center;
+}
+
+.pads-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.pad {
+    aspect-ratio: 1;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 2px solid transparent;
+    position: relative;
+    overflow: hidden;
+}
+
+.pad:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+
+.pad.saved {
+    border-color: #38bdf8;
+}
+
+.pad.learning {
+    animation: learning-pulse 1.5s infinite;
+    border-color: #ef4444;
+}
+
+@keyframes learning-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+.pad-number {
+    font-size: 20px;
+    font-weight: bold;
+    color: #38bdf8;
+    margin-bottom: 4px;
+}
+
+.patch-info {
+    font-size: 12px;
+    color: #94a3b8;
+    text-align: center;
+    line-height: 1.3;
+}
+
+.page-indicator {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    background: rgba(15, 23, 42, 0.8);
+    color: #94a3b8;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+}
+
+.pad:hover .page-indicator {
+    background: #38bdf8;
+    color: #0f172a;
+}
+
+.midi-log-container {
+    grid-column: 1 / -1;
+    background: rgba(15, 23, 42, 0.8);
+    border-radius: 16px;
+    padding: 20px;
+    border: 1px solid #475569;
+    margin-top: 20px;
+}
+
+.midi-log-container h2 {
+    color: #38bdf8;
+    margin-bottom: 15px;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.midi-log-container h2::before {
+    content: "📝";
+}
+
+.log-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.log-messages {
+    height: 200px;
+    overflow-y: auto;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 10px;
+    padding: 15px;
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.log-message {
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+}
+
+.log-message:last-child {
+    border-bottom: none;
+}
+
+.log-message.incoming {
+    color: #22c55e;
+}
+
+.log-message.outgoing {
+    color: #3b82f6;
+}
+
+.log-message.info {
+    color: #fbbf24;
+}
+
+.log-message.warning {
+    color: #ef4444;
+}
+
+.btn-small {
+    background: #475569;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.btn-small:hover {
+    background: #64748b;
+}
+
+.footer {
+    text-align: center;
+    padding: 20px;
+    color: #64748b;
+    font-size: 14px;
+    border-top: 1px solid #334155;
+    background: rgba(15, 23, 42, 0.8);
+}
+
+.instructions {
+    margin-top: 20px;
+    padding: 15px;
+    background: rgba(56, 189, 248, 0.1);
+    border-radius: 10px;
+    border-left: 4px solid #38bdf8;
+}
+
+.instructions h3 {
+    color: #38bdf8;
+    margin-bottom: 10px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.instructions p {
+    font-size: 12px;
+    line-height: 1.5;
+    color: #cbd5e1;
+}
+
+.page-management {
+    margin-top: 20px;
+    padding: 15px;
+    background: rgba(139, 92, 246, 0.1);
+    border-radius: 10px;
+    border-left: 4px solid #8b5cf6;
+}
+
+.page-management h3 {
+    color: #8b5cf6;
+    margin-bottom: 10px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.page-management h3::before {
+    content: "📄";
+}
+
+.page-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.btn-purple {
+    background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-purple:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+}
+
+@media (max-width: 1024px) {
+    .main-controls {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+    
+    .pads-container {
+        grid-column: 1;
+    }
+}
+
+@media (max-width: 768px) {
+    .container {
+        margin: 10px;
+    }
+    
+    .main-controls {
+        padding: 20px;
+    }
+    
+    .patch-number {
+        font-size: 60px;
+    }
+    
+    .pads-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+    }
+    
+    .bank-info {
+        flex-direction: column;
+        gap: 10px;
+    }
+}
+
+@media (max-width: 480px) {
+    .pads-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .pages-controls {
+        flex-wrap: wrap;
+    }
+    
+    .pages-nav {
+        margin-left: 0;
+        margin-top: 10px;
+        width: 100%;
+        justify-content: center;
+    }
+}
+</style>
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>Roland Go:Keys Program Controller</h1>
-            <div class="channel-indicator">MIDI Channel 4</div>
-        </header>
-        
-        <div class="midi-status">
-            <div class="status-info">
-                <div class="status-indicator">
-                    <div class="status-dot" id="statusDot"></div>
-                    <span id="statusText">MIDI Disconnected</span>
-                </div>
-                <div id="deviceInfo"></div>
-            </div>
-            <div class="controls">
-                <button class="control-btn" id="connectBtn">Connect MIDI</button>
-                <button class="control-btn" id="clearLogBtn">Clear Log</button>
-            </div>
-        </div>
-        
-        <div class="bank-controls">
-            <div class="bank-input-group">
-                <span class="bank-label">Bank MSB:</span>
-                <input type="number" min="0" max="127" value="71" class="bank-input" id="bankMSBInput">
-            </div>
-            <div class="bank-input-group">
-                <span class="bank-label">Bank LSB:</span>
-                <input type="number" min="0" max="127" value="96" class="bank-input" id="bankLSBInput">
-            </div>
-            <div class="bank-presets">
-                <button class="bank-preset-btn" data-msb="71" data-lsb="96">Scenes (71/96)</button>
-                <button class="bank-preset-btn" data-msb="0" data-lsb="0">GM (0/0)</button>
-                <button class="bank-preset-btn" data-msb="121" data-lsb="0">User (121/0)</button>
-                <button class="bank-preset-btn" data-msb="126" data-lsb="0">Drums (126/0)</button>
-            </div>
-        </div>
-        
-        <div class="program-grid" id="programGrid">
-            <!-- Program buttons will be generated here -->
-        </div>
-        
-        <div class="midi-log">
-            <div class="log-title">
-                <span>MIDI Activity Log</span>
-                <span id="logCount">0 messages</span>
-            </div>
-            <div id="midiLog"></div>
-        </div>
-    </div>
-    <script>
-        let midiAccess = null;
-        let outputPort = null;
-        let currentProgram = null;
-        let currentBankMSB = 71;
-        let currentBankLSB = 96;
-        let logEntries = [];
-        
-        // Program names for Roland keyboards
-        const programNames = {
-            0: "Grand Piano 1",
-            1: "Grand Piano 2",
-            2: "Electric Piano 1",
-            3: "Electric Piano 2",
-            4: "Harpsichord",
-            5: "Vibraphone",
-            6: "Church Organ",
-            7: "Jazz Organ",
-            8: "Strings",
-            9: "Choir",
-            10: "Synth Pad",
-            16: "Acoustic Bass",
-            17: "Electric Bass",
-            18: "Slap Bass",
-            24: "Acoustic Guitar",
-            25: "Electric Guitar",
-            26: "Distortion Guitar",
-            32: "Trumpet",
-            33: "Trombone",
-            34: "Saxophone",
-            40: "Flute",
-            41: "Clarinet",
-            48: "Violin",
-            49: "Cello",
-            64: "Drum Kit",
-            65: "Electronic Drums",
-            116: "Scene 1",
-            117: "Scene 2",
-            118: "Scene 3",
-            119: "Scene 4",
-            120: "Scene 5",
-            121: "Scene 6",
-            122: "Scene 7",
-            123: "Scene 8"
-        };
-        
-        // Initialize program grid
-        function initProgramGrid() {
-            const container = document.getElementById('programGrid');
-            container.innerHTML = '';
-            
-            // Create buttons for programs 0-127
-            for (let program = 0; program < 128; program++) {
-                const button = document.createElement('button');
-                button.className = 'program-btn';
-                
-                // Calculate total program number
-                const totalProgram = (currentBankMSB * 16384) + (currentBankLSB * 128) + program;
-                
-                button.innerHTML = `
-                    <div class="program-number">${program}</div>
-                    <div class="program-name">${programNames[program] || `Program ${program}`}</div>
-                    <div class="program-total">#${totalProgram}</div>
-                `;
-                
-                button.addEventListener('click', () => sendProgramChange(program));
-                
-                // Highlight scenes 116-119 from the example
-                if (program >= 116 && program <= 119) {
-                    button.style.borderColor = '#ff6b6b';
-                    button.style.boxShadow = '0 0 10px rgba(255, 107, 107, 0.5)';
-                }
-                
-                container.appendChild(button);
-            }
-        }
-        
-        // Send Program Change with Bank Select
-        function sendProgramChange(program) {
-            if (!outputPort) {
-                logMessage('MIDI not connected. Click "Connect MIDI" first.');
-                return;
-            }
-            
-            // Get current bank values
-            currentBankMSB = parseInt(document.getElementById('bankMSBInput').value);
-            currentBankLSB = parseInt(document.getElementById('bankLSBInput').value);
-            
-            // Send Bank Select messages first (Control Change on Channel 4: 0xB3)
-            const bankMSB = [0xB3, 0x00, currentBankMSB]; // Controller 0
-            const bankLSB = [0xB3, 0x20, currentBankLSB]; // Controller 32
-            
-            // Program Change on Channel 4: 0xC3
-            const programChange = [0xC3, program];
-            
-            try {
-                // Send bank select then program change
-                outputPort.send(bankMSB);
-                outputPort.send(bankLSB);
-                outputPort.send(programChange);
-                
-                // Update UI
-                setActiveProgram(program);
-                
-                // Calculate total program number
-                const totalProgram = (currentBankMSB * 16384) + (currentBankLSB * 128) + program;
-                
-                // Log the message
-                const timestamp = new Date().toLocaleTimeString();
-                const hexData = `0x${bankMSB.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(', 0x')}, 0x${bankLSB.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(', 0x')}, 0x${programChange.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(', 0x')}`;
-                
-                logMessage(`Program Change Sent: Program ${program} on Channel 4`);
-                logMessage(`Bank: MSB ${currentBankMSB} / LSB ${currentBankLSB}`);
-                logMessage(`Total Program #: ${totalProgram}`);
-                logMessage(`Hex Data: ${hexData}`);
-                logMessage('---');
-                
-            } catch (error) {
-                logMessage(`Error sending MIDI: ${error}`);
-            }
-        }
-        
-        // Set active program button
-        function setActiveProgram(program) {
-            // Remove active class from all buttons
-            document.querySelectorAll('.program-btn').forEach(btn => {
-                btn.classList.remove('active');
-            });
-            
-            // Add active class to clicked button
-            const buttons = document.querySelectorAll('.program-btn');
-            if (buttons[program]) {
-                buttons[program].classList.add('active');
-            }
-            
-            currentProgram = program;
-        }
-        
-        // Update bank values and refresh program grid
-        function updateBank() {
-            currentBankMSB = parseInt(document.getElementById('bankMSBInput').value);
-            currentBankLSB = parseInt(document.getElementById('bankLSBInput').value);
-            
-            // Validate values
-            if (currentBankMSB < 0) currentBankMSB = 0;
-            if (currentBankMSB > 127) currentBankMSB = 127;
-            if (currentBankLSB < 0) currentBankLSB = 0;
-            if (currentBankLSB > 127) currentBankLSB = 127;
-            
-            document.getElementById('bankMSBInput').value = currentBankMSB;
-            document.getElementById('bankLSBInput').value = currentBankLSB;
-            
-            // Refresh program grid with new total program numbers
-            initProgramGrid();
-            
-            logMessage(`Bank changed to: MSB ${currentBankMSB} / LSB ${currentBankLSB}`);
-        }
-        
-        // Connect to MIDI device
-        async function connectMIDI() {
-            try {
-                if (!navigator.requestMIDIAccess) {
-                    throw new Error('Web MIDI API not supported in this browser');
-                }
-                
-                midiAccess = await navigator.requestMIDIAccess();
-                
-                // Find Roland output device
-                let rolandOutput = null;
-                for (let output of midiAccess.outputs.values()) {
-                    if (output.name.toLowerCase().includes('roland') || 
-                        output.name.toLowerCase().includes('go:keys') ||
-                        output.name.toLowerCase().includes('digital piano')) {
-                        rolandOutput = output;
-                        break;
-                    }
-                }
-                
-                if (!rolandOutput) {
-                    // Use first available output
-                    const outputs = Array.from(midiAccess.outputs.values());
-                    if (outputs.length > 0) {
-                        rolandOutput = outputs[0];
-                    }
-                }
-                
-                if (rolandOutput) {
-                    outputPort = rolandOutput;
-                    updateStatus(true, `Connected to: ${rolandOutput.name}`);
-                    logMessage(`Connected to MIDI device: ${rolandOutput.name}`);
-                    logMessage(`Ready to send Bank Select + Program Change on Channel 4`);
-                    logMessage(`Current Bank: MSB ${currentBankMSB} / LSB ${currentBankLSB}`);
-                } else {
-                    updateStatus(false, 'No MIDI output devices found');
-                }
-                
-                // Listen for MIDI connection changes
-                midiAccess.onstatechange = updateMIDIStatus;
-                
-            } catch (error) {
-                updateStatus(false, `Connection error: ${error.message}`);
-                logMessage(`MIDI Error: ${error.message}`);
-            }
-        }
-        
-        // Update MIDI connection status
-        function updateMIDIStatus() {
-            if (!midiAccess) return;
-            
-            const outputs = Array.from(midiAccess.outputs.values());
-            
-            if (outputs.length === 0) {
-                updateStatus(false, 'No MIDI output devices available');
-            } else if (!outputPort) {
-                updateStatus(false, 'Click "Connect MIDI" to select device');
-            }
-        }
-        
-        // Update status display
-        function updateStatus(connected, message) {
-            const statusDot = document.getElementById('statusDot');
-            const statusText = document.getElementById('statusText');
-            const deviceInfo = document.getElementById('deviceInfo');
-            
-            if (connected) {
-                statusDot.className = 'status-dot connected';
-                statusText.textContent = 'MIDI Connected';
-                deviceInfo.textContent = message;
-            } else {
-                statusDot.className = 'status-dot';
-                statusText.textContent = 'MIDI Disconnected';
-                deviceInfo.textContent = message || '';
-            }
-        }
-        
-        // Log messages
-        function logMessage(message) {
-            const logElement = document.getElementById('midiLog');
-            const timestamp = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit', fractionalSecondDigits: 3});
-            
-            const logEntry = {
-                timestamp,
-                message,
-                id: Date.now()
-            };
-            
-            logEntries.unshift(logEntry);
-            
-            // Keep only last 100 entries
-            if (logEntries.length > 100) {
-                logEntries = logEntries.slice(0, 100);
-            }
-            
-            // Update log display
-            updateLogDisplay();
-            
-            // Update count
-            document.getElementById('logCount').textContent = `${logEntries.length} messages`;
-        }
-        
-        // Update log display
-        function updateLogDisplay() {
-            const logElement = document.getElementById('midiLog');
-            let html = '';
-            
-            logEntries.forEach(entry => {
-                html += `<div class="log-entry">
-                    <span style="color: #ff6b6b;">${entry.timestamp}</span>: ${entry.message}
-                </div>`;
-            });
-            
-            logElement.innerHTML = html;
-        }
-        
-        // Clear log
-        function clearLog() {
-            logEntries = [];
-            updateLogDisplay();
-            document.getElementById('logCount').textContent = '0 messages';
-        }
-        
-        // Initialize
-        document.addEventListener('DOMContentLoaded', () => {
-            initProgramGrid();
-            
-            // Set up bank input events
-            document.getElementById('bankMSBInput').addEventListener('change', updateBank);
-            document.getElementById('bankLSBInput').addEventListener('change', updateBank);
-            
-            // Set up bank preset buttons
-            document.querySelectorAll('.bank-preset-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const msb = parseInt(btn.dataset.msb);
-                    const lsb = parseInt(btn.dataset.lsb);
-                    
-                    document.getElementById('bankMSBInput').value = msb;
-                    document.getElementById('bankLSBInput').value = lsb;
-                    
-                    updateBank();
-                });
-            });
-            
-            // Set up control buttons
-            document.getElementById('connectBtn').addEventListener('click', connectMIDI);
-            document.getElementById('clearLogBtn').addEventListener('click', clearLog);
-            
-            // Initial log message
-            logMessage('Roland Go:Keys Program Controller ready');
-            logMessage('Channel 4 selected');
-            logMessage('Click "Connect MIDI" to connect to your Roland keyboard');
-        });
-    </script>
+<div class="container">
+    <div class="header">
+        <h1>Roland Go:Keys Patch Recorder with Pages</h1>
+        <p>Unlimited patch storage with page system - 16 pads per page</p>
+    </div>
+    
+    <div class="status-bar">
+        <div class="status-indicator">
+            <div class="led" id="statusLed"></div>
+            <span id="statusText">Connecting to MIDI...</span>
+        </div>
+        <div class="status-indicator">
+            <div class="led" id="midiActivityLed"></div>
+            <span id="midiActivityText">MIDI Inactive</span>
+        </div>
+    </div>
+    
+    <div class="main-controls">
+        <div class="current-patch">
+            <h2>Current Patch from Keyboard</h2>
+            <div class="patch-display">
+                <div class="patch-number" id="currentPatchNumber">---</div>
+                <div class="patch-name" id="currentPatchName">Waiting for MIDI...</div>
+            </div>
+            
+            <div class="bank-info">
+                <div class="bank-item">
+                    <div class="label">BANK MSB</div>
+                    <div class="value" id="bankMsbValue">0</div>
+                </div>
+                <div class="bank-item">
+                    <div class="label">BANK LSB</div>
+                    <div class="value" id="bankLsbValue">0</div>
+                </div>
+                <div class="bank-item">
+                    <div class="label">PROGRAM</div>
+                    <div class="value" id="programValue">0</div>
+                </div>
+            </div>
+            
+            <div class="learn-controls">
+                <button class="learn-btn" id="learnButton">ENTER LEARN MODE</button>
+                <div class="instructions">
+                    <h3>How to save patches:</h3>
+                    <p>1. Click LEARN button to enter Learn Mode<br>
+                    2. Use rotary knob on your Go:Keys to select a patch<br>
+                    3. Click any pad (1-16) to save current patch<br>
+                    4. Switch pages for more storage (16 pads per page)</p>
+                </div>
+                
+                <div class="page-management">
+                    <h3>Page Management</h3>
+                    <p>Page: <span id="currentPageDisplay">1</span> / <span id="totalPagesDisplay">10</span></p>
+                    <div class="page-actions">
+                        <button class="btn-purple" id="newPageBtn">+ New Page</button>
+                        <button class="btn-purple" id="renamePageBtn">Rename Page</button>
+                        <button class="btn-purple" id="deletePageBtn">Delete Page</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="pads-container">
+            <h2>
+                <span>Register Pads</span>
+                <div class="pages-controls">
+                    <div class="page-buttons" id="pageButtons">
+                        <!-- Page buttons will be generated here -->
+                    </div>
+                    <div class="pages-nav">
+                        <button class="nav-btn" id="prevPageBtn" title="Previous Page">←</button>
+                        <div class="page-info">
+                            Page <span id="currentPage">1</span> of <span id="totalPages">10</span>
+                        </div>
+                        <button class="nav-btn" id="nextPageBtn" title="Next Page">→</button>
+                    </div>
+                </div>
+            </h2>
+            
+            <div class="pads-grid" id="padsGrid">
+                <!-- Pads will be generated by JavaScript -->
+            </div>
+            
+            <div class="log-controls">
+                <div>
+                    <button class="btn-small" id="clearLogBtn">Clear Log</button>
+                    <button class="btn-small" id="clearPageBtn">Clear This Page</button>
+                </div>
+                <span id="logCount">0 messages</span>
+            </div>
+            
+            <div class="midi-log-container">
+                <h2>MIDI Activity Log</h2>
+                <div class="log-messages" id="logMessages">
+                    <div class="log-message info">System initialized. Listening for MIDI messages...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="footer">
+        Roland Go:Keys Patch Recorder | Unlimited Pages | Web MIDI API | Works with Chrome, Edge, Opera
+    </div>
+</div>
+
+<script>
+// State variables
+let midiAccess = null;
+let midiInput = null;
+let midiOutput = null;
+let isConnected = false;
+let learnMode = false;
+let currentBankMSB = 0;
+let currentBankLSB = 0;
+let currentProgram = 0;
+let lastMidiActivity = Date.now();
+let midiActivityTimeout = null;
+
+// Pages system
+let currentPage = 1;
+let totalPages = 10;
+let pages = {};
+const PAGE_SIZE = 16; // 16 pads per page
+
+// Initialize default pages
+function initializePages() {
+    for (let i = 1; i <= totalPages; i++) {
+        if (!pages[i]) {
+            pages[i] = {
+                name: `Page ${i}`,
+                pads: Array(PAGE_SIZE).fill(null),
+                createdAt: Date.now()
+            };
+        }
+    }
+    savePagesToStorage();
+}
+
+// Get current page data
+function getCurrentPage() {
+    return pages[currentPage];
+}
+
+// Get pad data for current page and index
+function getPadData(page, index) {
+    if (!pages[page]) return null;
+    return pages[page].pads[index];
+}
+
+// Save pad data for current page and index
+function savePadData(page, index, data) {
+    if (!pages[page]) return;
+    pages[page].pads[index] = data;
+    savePagesToStorage();
+}
+
+// Save all pages to localStorage
+function savePagesToStorage() {
+    localStorage.setItem('goKeys_pages', JSON.stringify(pages));
+    localStorage.setItem('goKeys_currentPage', currentPage.toString());
+    localStorage.setItem('goKeys_totalPages', totalPages.toString());
+}
+
+// Load pages from localStorage
+function loadPagesFromStorage() {
+    try {
+        const savedPages = localStorage.getItem('goKeys_pages');
+        if (savedPages) {
+            pages = JSON.parse(savedPages);
+            // Ensure all pages have the right structure
+            for (const pageNum in pages) {
+                if (!pages[pageNum].pads || pages[pageNum].pads.length !== PAGE_SIZE) {
+                    pages[pageNum].pads = Array(PAGE_SIZE).fill(null);
+                }
+            }
+        }
+        
+        const savedCurrentPage = localStorage.getItem('goKeys_currentPage');
+        if (savedCurrentPage) {
+            currentPage = parseInt(savedCurrentPage);
+        }
+        
+        const savedTotalPages = localStorage.getItem('goKeys_totalPages');
+        if (savedTotalPages) {
+            totalPages = parseInt(savedTotalPages);
+        }
+    } catch (e) {
+        console.error('Error loading pages:', e);
+    }
+    
+    // Make sure we have at least one page
+    if (Object.keys(pages).length === 0) {
+        initializePages();
+    }
+}
+
+// DOM Elements
+const statusLed = document.getElementById('statusLed');
+const statusText = document.getElementById('statusText');
+const midiActivityLed = document.getElementById('midiActivityLed');
+const midiActivityText = document.getElementById('midiActivityText');
+const currentPatchNumber = document.getElementById('currentPatchNumber');
+const currentPatchName = document.getElementById('currentPatchName');
+const bankMsbValue = document.getElementById('bankMsbValue');
+const bankLsbValue = document.getElementById('bankLsbValue');
+const programValue = document.getElementById('programValue');
+const learnButton = document.getElementById('learnButton');
+const padsGrid = document.getElementById('padsGrid');
+const logMessages = document.getElementById('logMessages');
+const clearLogBtn = document.getElementById('clearLogBtn');
+const clearPageBtn = document.getElementById('clearPageBtn');
+const logCount = document.getElementById('logCount');
+const currentPageElement = document.getElementById('currentPage');
+const totalPagesElement = document.getElementById('totalPages');
+const currentPageDisplay = document.getElementById('currentPageDisplay');
+const totalPagesDisplay = document.getElementById('totalPagesDisplay');
+const prevPageBtn = document.getElementById('prevPageBtn');
+const nextPageBtn = document.getElementById('nextPageBtn');
+const pageButtons = document.getElementById('pageButtons');
+const newPageBtn = document.getElementById('newPageBtn');
+const renamePageBtn = document.getElementById('renamePageBtn');
+const deletePageBtn = document.getElementById('deletePageBtn');
+
+// Initialize MIDI
+async function initMIDI() {
+    try {
+        if (!navigator.requestMIDIAccess) {
+            throw new Error('Web MIDI API not supported');
+        }
+        
+        midiAccess = await navigator.requestMIDIAccess({ sysex: false });
+        logMessage('MIDI access granted', 'info');
+        
+        // Find MIDI input (from Go:Keys)
+        findMIDIDevices();
+        
+        // Listen for device changes
+        midiAccess.onstatechange = handleMIDIStateChange;
+        
+    } catch (error) {
+        logMessage(`MIDI Error: ${error.message}`, 'warning');
+        statusText.textContent = 'MIDI not supported';
+    }
+}
+
+// Find MIDI devices
+function findMIDIDevices() {
+    // Reset connections
+    midiInput = null;
+    midiOutput = null;
+    
+    // Find input from Go:Keys
+    for (const input of midiAccess.inputs.values()) {
+        if (input.name.toLowerCase().includes('go:keys') || 
+            input.name.toLowerCase().includes('roland')) {
+            midiInput = input;
+            break;
+        }
+    }
+    
+    // If no specific Roland device found, use first available input
+    if (!midiInput) {
+        const firstInput = midiAccess.inputs.values().next().value;
+        if (firstInput) {
+            midiInput = firstInput;
+        }
+    }
+    
+    // Find output to send messages back (optional)
+    for (const output of midiAccess.outputs.values()) {
+        if (output.name.toLowerCase().includes('go:keys') || 
+            output.name.toLowerCase().includes('roland')) {
+            midiOutput = output;
+            break;
+        }
+    }
+    
+    if (midiInput) {
+        setupMIDIInput();
+        updateConnectionStatus(true);
+        logMessage(`Listening to: ${midiInput.name}`, 'info');
+    } else {
+        updateConnectionStatus(false);
+        logMessage('No MIDI input device found. Please connect your Go:Keys.', 'warning');
+    }
+}
+
+// Set up MIDI input listener
+function setupMIDIInput() {
+    if (midiInput) {
+        midiInput.onmidimessage = handleMIDIMessage;
+        midiInput.onstatechange = () => {
+            logMessage(`MIDI Input: ${midiInput.name} ${midiInput.state}`, 'info');
+            if (midiInput.state === 'disconnected') {
+                updateConnectionStatus(false);
+            }
+        };
+    }
+}
+
+// Handle MIDI state changes
+function handleMIDIStateChange(event) {
+    logMessage(`Device ${event.port.name} ${event.port.state}`, 'info');
+    
+    if (event.port.type === 'input' && event.port.state === 'connected') {
+        midiInput = event.port;
+        setupMIDIInput();
+        updateConnectionStatus(true);
+    }
+}
+
+// Handle incoming MIDI messages
+function handleMIDIMessage(event) {
+    const [status, data1, data2] = event.data;
+    const channel = status & 0x0F;
+    const messageType = status >> 4;
+    
+    // Update activity indicator
+    showMIDIActivity();
+    
+    // Log all incoming MIDI messages
+    logMIDIMessage('IN', status, data1, data2);
+    
+    // Process different message types
+    switch (messageType) {
+        case 0xB: // Control Change
+            handleControlChange(channel, data1, data2);
+            break;
+            
+        case 0xC: // Program Change
+            handleProgramChange(channel, data1);
+            break;
+            
+        case 0x8: // Note Off
+        case 0x9: // Note On
+            // Just log these, don't process
+            break;
+            
+        default:
+            // Log unknown messages
+            break;
+    }
+}
+
+// Handle Control Change messages
+function handleControlChange(channel, controller, value) {
+    // Bank Select messages
+    if (controller === 0) { // Bank Select MSB
+        currentBankMSB = value;
+        updateCurrentPatchDisplay();
+        logMessage(`Bank MSB: ${value}`, 'incoming');
+    } else if (controller === 32) { // Bank Select LSB
+        currentBankLSB = value;
+        updateCurrentPatchDisplay();
+        logMessage(`Bank LSB: ${value}`, 'incoming');
+    }
+}
+
+// Handle Program Change messages
+function handleProgramChange(channel, program) {
+    currentProgram = program + 1; // MIDI uses 0-127, we display 1-128
+    updateCurrentPatchDisplay();
+    logMessage(`Program Change: ${currentProgram}`, 'incoming');
+}
+
+// Update the current patch display
+function updateCurrentPatchDisplay() {
+    // Update bank values
+    bankMsbValue.textContent = currentBankMSB;
+    bankLsbValue.textContent = currentBankLSB;
+    programValue.textContent = currentProgram;
+    
+    // Update patch number display
+    currentPatchNumber.textContent = currentProgram.toString().padStart(3, '0');
+    
+    // Generate patch name based on bank/program
+    let patchName = '';
+    if (currentBankMSB === 0 && currentBankLSB === 0) {
+        patchName = `GM Program ${currentProgram}`;
+    } else if (currentBankMSB === 1 && currentBankLSB === 0) {
+        patchName = `Go:Keys Program ${currentProgram}`;
+    } else if (currentBankMSB === 0 && currentBankLSB === 1) {
+        patchName = `User Program ${currentProgram}`;
+    } else {
+        patchName = `Bank ${currentBankMSB}:${currentBankLSB} Program ${currentProgram}`;
+    }
+    
+    currentPatchName.textContent = patchName;
+}
+
+// Update connection status display
+function updateConnectionStatus(connected) {
+    isConnected = connected;
+    
+    if (connected) {
+        statusLed.classList.add('connected');
+        statusText.textContent = `Connected: ${midiInput?.name || 'MIDI Device'}`;
+    } else {
+        statusLed.classList.remove('connected');
+        statusText.textContent = 'Disconnected';
+    }
+}
+
+// Show MIDI activity indicator
+function showMIDIActivity() {
+    lastMidiActivity = Date.now();
+    midiActivityLed.classList.add('active');
+    midiActivityText.textContent = 'MIDI Active';
+    
+    // Clear activity indicator after 1 second
+    if (midiActivityTimeout) {
+        clearTimeout(midiActivityTimeout);
+    }
+    
+    midiActivityTimeout = setTimeout(() => {
+        const timeSinceLastActivity = Date.now() - lastMidiActivity;
+        if (timeSinceLastActivity > 1000) {
+            midiActivityLed.classList.remove('active');
+            midiActivityText.textContent = 'MIDI Inactive';
+        }
+    }, 1000);
+}
+
+// Toggle Learn Mode
+function toggleLearnMode() {
+    learnMode = !learnMode;
+    
+    if (learnMode) {
+        learnButton.textContent = 'EXIT LEARN MODE';
+        learnButton.classList.add('learning');
+        document.querySelectorAll('.pad').forEach(pad => {
+            pad.classList.add('learning');
+        });
+        logMessage('Learn Mode: ON - Click any pad to save current patch', 'info');
+    } else {
+        learnButton.textContent = 'ENTER LEARN MODE';
+        learnButton.classList.remove('learning');
+        document.querySelectorAll('.pad').forEach(pad => {
+            pad.classList.remove('learning');
+        });
+        logMessage('Learn Mode: OFF', 'info');
+    }
+}
+
+// Save patch to pad
+function savePatchToPad(padIndex) {
+    if (!learnMode) return;
+    
+    const patchData = {
+        bankMSB: currentBankMSB,
+        bankLSB: currentBankLSB,
+        program: currentProgram,
+        timestamp: Date.now(),
+        page: currentPage
+    };
+    
+    savePadData(currentPage, padIndex, patchData);
+    updatePadDisplay(padIndex);
+    
+    logMessage(`Saved to Page ${currentPage}, Pad ${padIndex + 1}: Bank ${currentBankMSB}:${currentBankLSB} Program ${currentProgram}`, 'info');
+}
+
+// Load patch from pad
+function loadPatchFromPad(padIndex) {
+    const patchData = getPadData(currentPage, padIndex);
+    if (!patchData) return;
+    
+    // Send patch change to keyboard (if output available)
+    if (midiOutput && isConnected) {
+        // Send bank select
+        midiOutput.send([0xB3, 0x00, patchData.bankMSB]); // CC0 MSB
+        midiOutput.send([0xB3, 0x20, patchData.bankLSB]); // CC32 LSB
+        
+        // Send program change (0-127)
+        const programMidi = Math.max(0, Math.min(127, patchData.program - 1));
+        midiOutput.send([0xC3, programMidi]);
+        
+        // Log outgoing MIDI
+        logMIDIMessage('OUT', 0xB3, 0x00, patchData.bankMSB);
+        logMIDIMessage('OUT', 0xB3, 0x20, patchData.bankLSB);
+        logMIDIMessage('OUT', 0xC3, programMidi, 0);
+        
+        logMessage(`Sent to Keyboard: Page ${currentPage}, Pad ${padIndex + 1}`, 'outgoing');
+    }
+    
+    // Update current display
+    currentBankMSB = patchData.bankMSB;
+    currentBankLSB = patchData.bankLSB;
+    currentProgram = patchData.program;
+    updateCurrentPatchDisplay();
+    
+    logMessage(`Loaded from Page ${currentPage}, Pad ${padIndex + 1}: Bank ${patchData.bankMSB}:${patchData.bankLSB} Program ${patchData.program}`, 'info');
+}
+
+// Create register pads
+function createPads() {
+    padsGrid.innerHTML = '';
+    
+    for (let i = 0; i < PAGE_SIZE; i++) {
+        const pad = document.createElement('div');
+        pad.className = 'pad';
+        pad.dataset.index = i;
+        
+        const padNumber = document.createElement('div');
+        padNumber.className = 'pad-number';
+        padNumber.textContent = i + 1;
+        
+        const patchInfo = document.createElement('div');
+        patchInfo.className = 'patch-info';
+        patchInfo.id = `padInfo${i}`;
+        patchInfo.textContent = 'Empty';
+        
+        const pageIndicator = document.createElement('div');
+        pageIndicator.className = 'page-indicator';
+        pageIndicator.textContent = `P${currentPage}`;
+        
+        pad.appendChild(padNumber);
+        pad.appendChild(patchInfo);
+        pad.appendChild(pageIndicator);
+        
+        pad.addEventListener('click', () => {
+            if (learnMode) {
+                savePatchToPad(i);
+            } else {
+                loadPatchFromPad(i);
+            }
+        });
+        
+        padsGrid.appendChild(pad);
+    }
+    
+    updateAllPadDisplays();
+}
+
+// Update all pads display for current page
+function updateAllPadDisplays() {
+    const currentPageData = getCurrentPage();
+    if (!currentPageData) return;
+    
+    for (let i = 0; i < PAGE_SIZE; i++) {
+        updatePadDisplay(i);
+    }
+}
+
+// Update individual pad display
+function updatePadDisplay(padIndex) {
+    const patchInfo = document.getElementById(`padInfo${padIndex}`);
+    const padElement = document.querySelector(`.pad[data-index="${padIndex}"]`);
+    const patchData = getPadData(currentPage, padIndex);
+    const pageIndicator = padElement?.querySelector('.page-indicator');
+    
+    if (pageIndicator) {
+        pageIndicator.textContent = `P${currentPage}`;
+    }
+    
+    if (patchData) {
+        patchInfo.innerHTML = `B:${patchData.bankMSB}:${patchData.bankLSB}<br>P:${patchData.program}`;
+        if (padElement) {
+            padElement.classList.add('saved');
+            padElement.classList.remove('learning');
+        }
+    } else {
+        if (patchInfo) {
+            patchInfo.textContent = 'Empty';
+        }
+        if (padElement) {
+            padElement.classList.remove('saved');
+        }
+    }
+    
+    // Update learning state
+    if (padElement && learnMode) {
+        padElement.classList.add('learning');
+    } else if (padElement) {
+        padElement.classList.remove('learning');
+    }
+}
+
+// Page Navigation
+function goToPage(pageNum) {
+    if (pageNum < 1 || pageNum > totalPages) return;
+    
+    currentPage = pageNum;
+    currentPageElement.textContent = currentPage;
+    currentPageDisplay.textContent = currentPage;
+    
+    updateAllPadDisplays();
+    updatePageButtons();
+    updateNavButtons();
+    savePagesToStorage();
+    
+    logMessage(`Switched to Page ${currentPage}: ${pages[currentPage]?.name || 'Untitled'}`, 'info');
+}
+
+function nextPage() {
+    if (currentPage < totalPages) {
+        goToPage(currentPage + 1);
+    }
+}
+
+function prevPage() {
+    if (currentPage > 1) {
+        goToPage(currentPage - 1);
+    }
+}
+
+// Update page buttons
+function updatePageButtons() {
+    pageButtons.innerHTML = '';
+    
+    // Show first few pages, current page, and last few pages
+    const maxVisible = 5;
+    const pagesToShow = new Set();
+    
+    // Always show first page
+    pagesToShow.add(1);
+    
+    // Show pages around current page
+    for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+        pagesToShow.add(i);
+    }
+    
+    // Always show last page
+    pagesToShow.add(totalPages);
+    
+    // Convert to array and sort
+    const pagesArray = Array.from(pagesToShow).sort((a, b) => a - b);
+    
+    let lastPage = 0;
+    pagesArray.forEach(pageNum => {
+        // Add ellipsis if there's a gap
+        if (pageNum > lastPage + 1) {
+            const ellipsis = document.createElement('span');
+            ellipsis.textContent = '...';
+            ellipsis.style.color = '#64748b';
+            ellipsis.style.padding = '0 5px';
+            pageButtons.appendChild(ellipsis);
+        }
+        
+        const btn = document.createElement('button');
+        btn.className = 'page-btn';
+        btn.textContent = pageNum;
+        if (pageNum === currentPage) {
+            btn.classList.add('active');
+        }
+        btn.addEventListener('click', () => goToPage(pageNum));
+        pageButtons.appendChild(btn);
+        
+        lastPage = pageNum;
+    });
+}
+
+// Update navigation buttons state
+function updateNavButtons() {
+    prevPageBtn.disabled = currentPage <= 1;
+    nextPageBtn.disabled = currentPage >= totalPages;
+    totalPagesElement.textContent = totalPages;
+    totalPagesDisplay.textContent = totalPages;
+}
+
+// Create new page
+function createNewPage() {
+    totalPages++;
+    pages[totalPages] = {
+        name: `Page ${totalPages}`,
+        pads: Array(PAGE_SIZE).fill(null),
+        createdAt: Date.now()
+    };
+    
+    // Auto-name based on current date/time
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    pages[totalPages].name = `Page ${totalPages} (${timeStr})`;
+    
+    savePagesToStorage();
+    goToPage(totalPages);
+    
+    logMessage(`Created new page: ${pages[totalPages].name}`, 'info');
+}
+
+// Rename current page
+function renameCurrentPage() {
+    const currentPageData = getCurrentPage();
+    if (!currentPageData) return;
+    
+    const newName = prompt('Enter new page name:', currentPageData.name);
+    if (newName && newName.trim()) {
+        currentPageData.name = newName.trim();
+        savePagesToStorage();
+        updatePageButtons();
+        logMessage(`Renamed Page ${currentPage} to: ${newName}`, 'info');
+    }
+}
+
+// Delete current page
+function deleteCurrentPage() {
+    if (totalPages <= 1) {
+        alert('Cannot delete the last page!');
+        return;
+    }
+    
+    if (!confirm(`Delete Page ${currentPage}: "${pages[currentPage]?.name}"?\nThis will permanently remove all patches on this page.`)) {
+        return;
+    }
+    
+    // Delete the page
+    delete pages[currentPage];
+    
+    // If we deleted the last page, go to previous page
+    if (currentPage === totalPages) {
+        currentPage--;
+    }
+    
+    // Reassign page numbers
+    const newPages = {};
+    let newPageNum = 1;
+    const oldPageNums = Object.keys(pages).map(Number).sort((a, b) => a - b);
+    
+    for (const oldPageNum of oldPageNums) {
+        newPages[newPageNum] = pages[oldPageNum];
+        newPageNum++;
+    }
+    
+    pages = newPages;
+    totalPages = Object.keys(pages).length;
+    
+    savePagesToStorage();
+    goToPage(currentPage);
+    
+    logMessage(`Deleted page. Total pages: ${totalPages}`, 'info');
+}
+
+// Clear current page
+function clearCurrentPage() {
+    if (!confirm(`Clear all patches on Page ${currentPage}?`)) return;
+    
+    const currentPageData = getCurrentPage();
+    if (currentPageData) {
+        currentPageData.pads = Array(PAGE_SIZE).fill(null);
+        savePagesToStorage();
+        updateAllPadDisplays();
+        logMessage(`Cleared all patches on Page ${currentPage}`, 'info');
+    }
+}
+
+// Log MIDI message
+function logMIDIMessage(direction, status, data1, data2) {
+    const timestamp = new Date().toLocaleTimeString();
+    const channel = (status & 0x0F) + 1;
+    const messageType = status >> 4;
+    
+    let messageTypeStr = '';
+    switch (messageType) {
+        case 0x8: messageTypeStr = 'Note Off'; break;
+        case 0x9: messageTypeStr = 'Note On'; break;
+        case 0xB: messageTypeStr = 'Control Change'; break;
+        case 0xC: messageTypeStr = 'Program Change'; break;
+        default: messageTypeStr = `0x${messageType.toString(16)}`; break;
+    }
+    
+    let message = '';
+    if (messageType === 0xC) {
+        // Program Change
+        message = `Ch ${channel} ${messageTypeStr}: ${data1 + 1}`;
+    } else if (messageType === 0xB) {
+        // Control Change
+        const ccNames = {
+            0: 'Bank Select MSB',
+            32: 'Bank Select LSB'
+        };
+        const ccName = ccNames[data1] || `CC${data1}`;
+        message = `Ch ${channel} ${ccName}: ${data2}`;
+    } else {
+        // Other messages
+        message = `Ch ${channel} ${messageTypeStr}: ${data1} ${data2 !== undefined ? data2 : ''}`;
+    }
+    
+    const logEntry = document.createElement('div');
+    logEntry.className = `log-message ${direction === 'IN' ? 'incoming' : 'outgoing'}`;
+    logEntry.textContent = `[${timestamp}] ${direction}: ${message}`;
+    
+    logMessages.appendChild(logEntry);
+    logMessages.scrollTop = logMessages.scrollHeight;
+    
+    // Update message count
+    updateLogCount();
+    
+    // Keep only last 50 messages
+    const messages = logMessages.querySelectorAll('.log-message');
+    if (messages.length > 50) {
+        messages[0].remove();
+    }
+}
+
+// Log general message
+function logMessage(text, type = 'info') {
+    const timestamp = new Date().toLocaleTimeString();
+    const logEntry = document.createElement('div');
+    logEntry.className = `log-message ${type}`;
+    logEntry.textContent = `[${timestamp}] ${text}`;
+    
+    logMessages.appendChild(logEntry);
+    logMessages.scrollTop = logMessages.scrollHeight;
+    
+    // Update message count
+    updateLogCount();
+    
+    // Keep only last 50 messages
+    const messages = logMessages.querySelectorAll('.log-message');
+    if (messages.length > 50) {
+        messages[0].remove();
+    }
+}
+
+// Update log count display
+function updateLogCount() {
+    const count = logMessages.querySelectorAll('.log-message').length;
+    logCount.textContent = `${count} messages`;
+}
+
+// Clear log
+function clearLog() {
+    logMessages.innerHTML = '';
+    updateLogCount();
+    logMessage('Log cleared', 'info');
+}
+
+// Initialize application
+function init() {
+    // Load pages first
+    loadPagesFromStorage();
+    
+    // Create UI elements
+    createPads();
+    updatePageButtons();
+    updateNavButtons();
+    
+    // Setup event listeners
+    setupEventListeners();
+    
+    // Initialize MIDI
+    initMIDI();
+    
+    // Update displays
+    updateCurrentPatchDisplay();
+    goToPage(currentPage);
+    
+    logMessage('Roland Go:Keys Patch Recorder with Pages initialized', 'info');
+    logMessage(`Loaded ${Object.keys(pages).length} pages`, 'info');
+    logMessage('Use the rotary knob on your Go:Keys to select patches', 'info');
+    logMessage('Click LEARN button to save current patch to any pad', 'info');
+    logMessage('Use page buttons to organize your patches', 'info');
+}
+
+// Set up event listeners
+function setupEventListeners() {
+    learnButton.addEventListener('click', toggleLearnMode);
+    clearLogBtn.addEventListener('click', clearLog);
+    clearPageBtn.addEventListener('click', clearCurrentPage);
+    prevPageBtn.addEventListener('click', prevPage);
+    nextPageBtn.addEventListener('click', nextPage);
+    newPageBtn.addEventListener('click', createNewPage);
+    renamePageBtn.addEventListener('click', renameCurrentPage);
+    deletePageBtn.addEventListener('click', deleteCurrentPage);
+    
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        
+        // 0-9 and A-F for pads 1-16
+        const key = e.key.toUpperCase();
+        const keyMap = {
+            '1': 0, '2': 1, '3': 2, '4': 3,
+            '5': 4, '6': 5, '7': 6, '8': 7,
+            '9': 8, '0': 9,
+            'A': 10, 'B': 11, 'C': 12,
+            'D': 13, 'E': 14, 'F': 15
+        };
+        
+        if (key in keyMap) {
+            e.preventDefault();
+            const padIndex = keyMap[key];
+            
+            if (learnMode) {
+                savePatchToPad(padIndex);
+            } else {
+                loadPatchFromPad(padIndex);
+            }
+        }
+        
+        // Escape to exit learn mode
+        if (e.key === 'Escape' && learnMode) {
+            toggleLearnMode();
+        }
+        
+        // Space to toggle learn mode
+        if (e.key === ' ') {
+            e.preventDefault();
+            toggleLearnMode();
+        }
+        
+        // Arrow keys for page navigation
+        if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            prevPage();
+        } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            nextPage();
+        }
+        
+        // Ctrl+PageUp/PageDown for page navigation
+        if (e.ctrlKey) {
+            if (e.key === 'PageUp') {
+                e.preventDefault();
+                prevPage();
+            } else if (e.key === 'PageDown') {
+                e.preventDefault();
+                nextPage();
+            }
+        }
+    });
+}
+
+// Start application
+document.addEventListener('DOMContentLoaded', init);
+</script>
 </body>
 </html>
